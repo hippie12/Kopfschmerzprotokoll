@@ -19,6 +19,7 @@ class EntryActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ID = "id"
+        const val LOCATION_SEPARATOR = ", "
     }
 
     private var editId: Long? = null
@@ -61,11 +62,10 @@ class EntryActivity : AppCompatActivity() {
         triggers = findViewById(R.id.triggers)
         notes = findViewById(R.id.notes)
 
-        addChoices(location, resources.getStringArray(R.array.locations).toList())
+        addChoices(location, resources.getStringArray(R.array.locations).toList(), R.layout.item_filter_chip)
         addChoices(character, resources.getStringArray(R.array.characters).toList())
         // erster Eintrag ("–") = keine Angabe → kein Chip
         addChoices(effect, resources.getStringArray(R.array.effects).drop(1))
-        (location.getChildAt(0) as Chip).isChecked = true
         (character.getChildAt(0) as Chip).isChecked = true
 
         intensity.addOnChangeListener { _, _, _ -> updateIntensityLabel() }
@@ -104,7 +104,7 @@ class EntryActivity : AppCompatActivity() {
         dateTime = e.startDateTime
         intensity.value = e.intensity.coerceIn(1, 10).toFloat()
         if (e.durationHours > 0) duration.setText(e.durationHours.toString().replace('.', ','))
-        selectChip(location, e.location)
+        e.location.split(LOCATION_SEPARATOR).forEach { selectChip(location, it.trim()) }
         selectChip(character, e.character)
         selectChip(effect, e.effect)
         nausea.isChecked = e.nausea
@@ -116,9 +116,9 @@ class EntryActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnDelete).visibility = android.view.View.VISIBLE
     }
 
-    private fun addChoices(group: ChipGroup, items: List<String>) {
+    private fun addChoices(group: ChipGroup, items: List<String>, layout: Int = R.layout.item_choice_chip) {
         for (item in items) {
-            val chip = layoutInflater.inflate(R.layout.item_choice_chip, group, false) as Chip
+            val chip = layoutInflater.inflate(layout, group, false) as Chip
             chip.id = android.view.View.generateViewId()
             chip.text = item
             group.addView(chip)
@@ -134,6 +134,12 @@ class EntryActivity : AppCompatActivity() {
             }
         }
     }
+
+    /** Alle angehakten Orte, z. B. "Stirn, Schläfen". */
+    private fun selectedLocations(): String =
+        (0 until location.childCount).map { location.getChildAt(it) as Chip }
+            .filter { it.isChecked }
+            .joinToString(LOCATION_SEPARATOR) { it.text.toString() }
 
     private fun selectedText(group: ChipGroup, fallback: String): String =
         group.findViewById<Chip>(group.checkedChipId)?.text?.toString() ?: fallback
@@ -162,12 +168,16 @@ class EntryActivity : AppCompatActivity() {
             duration.error = "Bitte eine Zahl eingeben"
             return
         }
+        if (selectedLocations().isEmpty()) {
+            Toast.makeText(this, "Bitte mindestens einen Ort des Schmerzes antippen", Toast.LENGTH_LONG).show()
+            return
+        }
         val entry = Entry(
             id = editId ?: System.currentTimeMillis(),
             start = dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
             durationHours = hours,
             intensity = intensity.value.toInt(),
-            location = selectedText(location, ""),
+            location = selectedLocations(),
             character = selectedText(character, ""),
             nausea = nausea.isChecked,
             lightSensitive = light.isChecked,

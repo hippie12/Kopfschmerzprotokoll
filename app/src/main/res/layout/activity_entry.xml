@@ -119,14 +119,12 @@
 
                     <TextView style="@style/SectionTitle" android:text="Wo und wie?" />
 
-                    <TextView style="@style/SubLabel" android:layout_marginTop="0dp" android:text="Ort des Schmerzes" />
+                    <TextView style="@style/SubLabel" android:layout_marginTop="0dp" android:text="Ort des Schmerzes (mehrere möglich)" />
 
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/location"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:selectionRequired="true"
-                        app:singleSelection="true" />
+                        android:layout_height="wrap_content" />
 
                     <TextView style="@style/SubLabel" android:text="Art des Schmerzes" />
 
